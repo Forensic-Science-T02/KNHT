@@ -580,12 +580,16 @@ function vSettings() {
   <div style="margin-top:10px"><label for="sb">Danh sách bộ môn, mỗi dòng một bộ môn</label><textarea id="sb" rows="5">${esc(bms().join('\n'))}</textarea></div>
   <p class="mut">Bản chạy thử chưa gửi Gmail; thông báo hiện ở mục Tổng quan và trên trình duyệt của thầy khi trang đang mở.</p>
   <button class="btn" id="ss">Lưu cài đặt</button>
-  <h2>Tài khoản</h2><p class="mut" style="margin-top:0">Giảng viên tự đăng ký; thầy chọn "Giảng viên" để duyệt, "Khóa" để chặn.</p><div id="acc"><p class="mut">Đang tải…</p></div>`;
+  <h2>Tài khoản</h2><p class="mut" style="margin-top:0">Giảng viên tự đăng ký; thầy chọn "Giảng viên" để duyệt, "Khóa" để chặn, "Xóa" để bỏ tài khoản ảo (bấm 2 lần). Tài khoản đã có phiếu mượn chỉ khóa được, để giữ biên bản.</p><div id="acc"><p class="mut">Đang tải…</p></div>`;
   const ROLE = { pending: 'Chờ duyệt', gv: 'Giảng viên', admin: 'Quản lý', locked: 'Khóa' };
   const drawAcc = async () => { const el = $('#acc'); if (!el) return;
     try { const ps = (await db.collection('profiles').get()).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.role === 'pending' ? -1 : 0) - (b.role === 'pending' ? -1 : 0) || a.at - b.at);
-      el.innerHTML = `<div class="scroll"><table class="stk"><thead><tr><th>Họ tên</th><th>Email</th><th>Bộ môn</th><th>Quyền</th></tr></thead><tbody>${ps.map(p => `<tr><td data-l="Họ tên"><b>${esc(p.name)}</b></td><td data-l="Email">${esc(p.email)}</td><td data-l="Bộ môn">${esc(p.boMon)}</td>
-      <td data-l="Quyền">${p.id === me ? 'Quản lý (thầy)' : `<select data-role="${esc(p.id)}" aria-label="Quyền ${esc(p.name)}">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`}</td></tr>`).join('')}</tbody></table></div>`;
+      el.innerHTML = `<div class="scroll"><table class="stk"><thead><tr><th>Họ tên</th><th>Email</th><th>Bộ môn</th><th>Quyền</th><th></th></tr></thead><tbody>${ps.map(p => `<tr><td data-l="Họ tên"><b>${esc(p.name)}</b></td><td data-l="Email">${esc(p.email)}</td><td data-l="Bộ môn">${esc(p.boMon)}</td>
+      <td data-l="Quyền">${p.id === me ? 'Quản lý (thầy)' : `<select data-role="${esc(p.id)}" aria-label="Quyền ${esc(p.name)}">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${p.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`}</td>
+      <td>${p.id === me ? '' : `<button class="btn ghost" style="color:var(--red);border-color:var(--red)" data-delacc="${esc(p.id)}">Xóa</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+      el.querySelectorAll('[data-delacc]').forEach(x => x.addEventListener('click', e => twice(e.currentTarget, async () => {
+        const { error } = await sb.rpc('admin_delete_user', { target: x.dataset.delacc });
+        if (error) toast(error.message); else { toast('Đã xóa tài khoản'); drawAcc(); } })));
       el.querySelectorAll('[data-role]').forEach(x => x.addEventListener('change', async e => { try { await db.doc('profiles/' + e.target.dataset.role).update({ role: e.target.value }); toast('Đã cập nhật quyền'); } catch (er) { toast('Không lưu được: ' + (er.message || er)); } }));
     } catch (e) { el.innerHTML = '<p class="err">Không tải được danh sách: ' + esc(e.message || e) + '</p>'; } };
   drawAcc();
