@@ -9,7 +9,7 @@
   // ---------- login / register screen ----------
   const ov = document.createElement('div');
   ov.id = 'auth';
-  ov.innerHTML = `<div class="ac"><b style="font-size:20px">Phòng thực hành KNHT</b><div class="mut">Khoa Kỹ thuật hình sự · Học viện CSND</div>
+  ov.innerHTML = `<div class="ac"><b style="font-size:20px">Phòng thực hành KNHT</b><div class="mut">Khoa Kỹ thuật hình sự - Học viện Cảnh sát nhân dân</div>
   <div class="tabs" style="margin:14px 0"><button data-t="in" aria-pressed="true">Đăng nhập</button><button data-t="up" aria-pressed="false">Đăng ký</button></div>
   <form id="af"><div data-up hidden><label for="aName">Họ và tên</label><input id="aName" autocomplete="name"><label for="aBm" style="margin-top:8px">Bộ môn</label><input id="aBm"></div>
   <label for="aEm" style="margin-top:8px">Email</label><input id="aEm" type="email" autocomplete="email" required>
