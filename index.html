@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quản lý phòng thực hành KNHT</title>
+<title>Quản lý phòng thực hành</title>
 <meta name="claude:search" content="Ứng dụng quản lý phòng thực hành: danh mục thiết bị, mượn trả theo từng chiếc có serial, ảnh tình trạng, chữ ký và biên bản giao nhận, thống kê theo tháng quý. Giao diện xanh, gọn, dùng tốt trên điện thoại. Tương tự phần mềm quản lý tài sản, sổ mượn trả thiết bị.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
@@ -310,7 +310,7 @@ function events() {
 async function notify(text, subject) {
   let mail = false;
   const to = (S.settings.email || '').trim();
-  if (mcp && to) { try { await mcp.callTool('Gmail', 'send_message', { to: [to], subject, body: text + '\n\nGửi tự động từ ứng dụng Quản lý phòng thực hành KNHT.' }); mail = true; } catch (e) { /* Gmail optional: notice still saved in app */ } }
+  if (mcp && to) { try { await mcp.callTool('Gmail', 'send_message', { to: [to], subject, body: text + '\n\nGửi tự động từ ứng dụng Quản lý phòng thực hành.' }); mail = true; } catch (e) { /* Gmail optional: notice still saved in app */ } }
   return mail;
 }
 

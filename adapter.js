@@ -9,7 +9,7 @@
   // ---------- login / register screen ----------
   const ov = document.createElement('div');
   ov.id = 'auth';
-  ov.innerHTML = `<div class="ac"><b style="font-size:20px">Phòng thực hành KNHT</b><div class="mut">Khoa Kỹ thuật hình sự - Học viện Cảnh sát nhân dân</div>
+  ov.innerHTML = `<div class="ac"><b style="font-size:20px">Quản lý phòng thực hành</b><div class="mut">Khoa Kỹ thuật hình sự - Học viện Cảnh sát nhân dân</div>
   <div class="tabs" style="margin:14px 0"><button data-t="in" aria-pressed="true">Đăng nhập</button><button data-t="up" aria-pressed="false">Đăng ký</button></div>
   <form id="af"><div data-up hidden><label for="aName">Họ và tên</label><input id="aName" autocomplete="name"><label for="aBm" style="margin-top:8px">Bộ môn</label><input id="aBm"></div>
   <label for="aEm" style="margin-top:8px">Email</label><input id="aEm" type="email" autocomplete="email" required>
@@ -115,7 +115,7 @@
   const assets = { async upload(blob) { const id = crypto.randomUUID() + '.jpg'; const { error } = await sb.storage.from('photos').upload(id, blob, { contentType: blob.type || 'image/jpeg' }); fail(error); return { id }; } };
   const downloads = { async save(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } };
   // thông báo trên máy: dùng thông báo của trình duyệt (chỉ quản lý)
-  const desktop = { notification: { show: async ({ body }) => { if (!('Notification' in window)) return; if (Notification.permission === 'default') await Notification.requestPermission(); if (Notification.permission === 'granted') new Notification('Phòng thực hành KNHT', { body }); } } };
+  const desktop = { notification: { show: async ({ body }) => { if (!('Notification' in window)) return; if (Notification.permission === 'default') await Notification.requestPermission(); if (Notification.permission === 'granted') new Notification('Quản lý phòng thực hành', { body }); } } };
   const caps = { db, user, assets, downloads, desktop };
   window.claude = { use: async name => { await readyP; return caps[name] ?? null; } };
   window.signOut = () => sb.auth.signOut();
