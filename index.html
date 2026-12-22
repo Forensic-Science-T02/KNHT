@@ -94,7 +94,7 @@ td{border-top:1px solid var(--line);padding:9px 8px 9px 0;vertical-align:top}
 <script src="adapter.js"></script>
 </head>
 <body>
-<header><div><b>Phòng thực hành Khám nghiệm hiện trường</b><small>Khoa Kỹ thuật hình sự - Học viện Cảnh sát nhân dân</small></div><span style="display:flex;gap:8px;align-items:center"><button id="inst" hidden style="background:#5ee6f0;color:#0a2a66;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer"></button><span id="who" class="mut" style="color:#cfe0ff"></span><button class="btn ghost" style="min-height:36px;background:transparent;color:#fff;border-color:#9fc3ff" onclick="signOut()">Đăng xuất</button></span></header>
+<header><div><b>Phòng thực hành</b><small>Khoa Kỹ thuật hình sự - Học viện Cảnh sát nhân dân</small></div><span style="display:flex;gap:8px;align-items:center"><button id="inst" hidden style="background:#5ee6f0;color:#0a2a66;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer"></button><span id="who" class="mut" style="color:#cfe0ff"></span><button class="btn ghost" style="min-height:36px;background:transparent;color:#fff;border-color:#9fc3ff" onclick="signOut()">Đăng xuất</button></span></header>
 <nav id="nav" aria-label="Chức năng">
 <a href="#tong-quan" data-adm hidden>Tổng quan</a><a href="#muon">Mượn</a><a href="#tra">Trả <span class="badge" id="nOpen"></span></a><a href="#danh-muc" data-adm hidden>Danh mục</a><a href="#thong-ke" data-adm hidden>Thống kê</a><a href="#bien-ban">Biên bản</a><a href="#cai-dat" id="navSet" data-adm hidden>Cài đặt</a>
 </nav>
@@ -558,8 +558,8 @@ function rMinutes() {
   const d = new Date(l.outAt), r = l.status === 'returned';
   const imgs = [...(l.outPhotos || []).map((p, i) => [p, 'Khi giao ' + (i + 1)]), ...(l.retPhotos || []).map((p, i) => [p, 'Khi trả ' + (i + 1)])];
   w.innerHTML = `<div class="bb" id="bb"><div class="hd"><div>HỌC VIỆN CẢNH SÁT NHÂN DÂN<br><b>KHOA KỸ THUẬT HÌNH SỰ</b><br>Số: ${esc(l.no)}/BB-PTH</div><div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br><i>Hà Nội, ngày ${pad(d.getDate())} tháng ${pad(d.getMonth() + 1)} năm ${d.getFullYear()}</i></div></div>
-  <h3 style="text-align:center;font-size:19px;margin:18px 0 2px">BIÊN BẢN GIAO NHẬN PHƯƠNG TIỆN THỰC HÀNH</h3><p style="text-align:center;margin:0"><i>Phục vụ giảng dạy tại Phòng thực hành Khám nghiệm hiện trường</i></p>
-  <p>Hồi ${pad(d.getHours())} giờ ${pad(d.getMinutes())} phút, ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}, tại Phòng thực hành KNHT, chúng tôi gồm:</p>
+  <h3 style="text-align:center;font-size:19px;margin:18px 0 2px">BIÊN BẢN GIAO NHẬN PHƯƠNG TIỆN THỰC HÀNH</h3><p style="text-align:center;margin:0"><i>Phục vụ giảng dạy tại Phòng thực hành</i></p>
+  <p>Hồi ${pad(d.getHours())} giờ ${pad(d.getMinutes())} phút, ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}, tại Phòng thực hành, chúng tôi gồm:</p>
   <p><b>Bên giao:</b> ${esc(S.settings.manager || 'Cán bộ quản lý phòng thực hành')}.<br><b>Bên nhận:</b> Giảng viên ${esc(l.gvName)}. <b>Bộ môn:</b> ${esc(l.boMon)}.<br><b>Mục đích:</b> giảng dạy lớp ${esc(l.lop)}, ${esc(l.tiet)}${l.mon ? ', ' + esc(l.mon) : ''}.</p>
   <table><thead><tr><th>Stt</th><th>Tên phương tiện</th><th>Mã, serial</th><th>Tình trạng khi giao</th><th>Tình trạng khi nhận lại</th></tr></thead><tbody>${(l.items || []).map((it, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.unitId)}${it.serial ? ' · ' + esc(it.serial) : ''}</td><td>${esc(it.outCond)}</td><td>${esc(it.retCond || '')}</td></tr>`).join('')}</tbody></table>
   <p><b>Thời hạn trả:</b> ${esc(fmt(l.dueAt))}. <b>Thực tế trả:</b> ${l.returnAt ? esc(fmt(l.returnAt)) : 'chưa trả'}.${l.retNote ? '<br><b>Ghi chú khi trả:</b> ' + esc(l.retNote) : ''}</p>
