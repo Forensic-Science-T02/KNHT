@@ -696,7 +696,7 @@ function exportReport() {
   const cnt = {}; S.devices.forEach(d => cnt[d.code] = 0); L.forEach(({ it }) => cnt[it.devCode]++);
   const ret = S.loans.filter(l => l.outAt >= from && l.outAt < to && l.status === 'returned');
   xlsxOut('Bao_cao_' + label.replace(/[^\w]+/g, '_') + '.xlsx', [
-    ['Tong hop', [['BÁO CÁO SỬ DỤNG PHÒNG THỰC HÀNH KNHT'], ['Kỳ báo cáo', label], ['Lượt mượn (theo chiếc)', L.length], ['Số phiếu', new Set(L.map(r => r.l.id)).size], ['Phiếu đã trả', ret.length], ['Trả đúng hạn', ret.filter(l => l.returnAt <= l.dueAt).length], ['Phát sinh hư hỏng', L.filter(({ it }) => it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)).length], ['Lập lúc', fmt(Date.now())]]],
+    ['Tong hop', [['BÁO CÁO SỬ DỤNG PHÒNG THỰC HÀNH'], ['Kỳ báo cáo', label], ['Lượt mượn (theo chiếc)', L.length], ['Số phiếu', new Set(L.map(r => r.l.id)).size], ['Phiếu đã trả', ret.length], ['Trả đúng hạn', ret.filter(l => l.returnAt <= l.dueAt).length], ['Phát sinh hư hỏng', L.filter(({ it }) => it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)).length], ['Lập lúc', fmt(Date.now())]]],
     ['Chi tiet', [['Số phiếu', 'Mã chiếc', 'Thiết bị', 'Serial', 'Giảng viên', 'Bộ môn', 'Lớp', 'Tiết', 'Môn, bài', 'Mượn lúc', 'Hạn trả', 'Trả lúc', 'TT khi giao', 'TT khi trả', 'Ghi chú'], ...L.map(({ l, it }) => [l.no, it.unitId, it.name, it.serial, l.gvName, l.boMon, l.lop, l.tiet, l.mon, fmt(l.outAt), fmt(l.dueAt), fmt(l.returnAt), it.outCond, it.retCond || '', l.retNote || ''])]],
     ['Theo thiet bi', [['Mã', 'Thiết bị', 'Lượt mượn', 'Tình trạng hiện tại'], ...S.devices.map(d => [d.code, d.name, cnt[d.code], d.cond]).sort((a, b) => b[2] - a[2])]]
   ]);
