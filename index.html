@@ -166,6 +166,8 @@ const CT_DH = [ // 20 học phần hệ đại học, chép từ trang Học li�
 ];
 const ctList = he => he === 'tc' ? CT : CT_DH;
 const ctOf = code => [...CT_DH, ...CT].find(x => x[0] === code);
+// loans keep the course name in boMon (the field used to hold the department)
+const hpName = code => { const c = ctOf(code); return c ? (code.startsWith('HP') ? 'Học phần ' + code.slice(2) + '. ' : code + ' ') + c[1] : ''; };
 const twice = (btn, fn) => { if (btn.dataset.arm) return fn(); const t = btn.textContent; btn.dataset.arm = 1; btn.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { delete btn.dataset.arm; btn.textContent = t; }, 3000); };
 const overdue = l => (l.status === 'open' || l.status === 'retpending') && l.dueAt && l.dueAt < Date.now();
 const pill = l => { const [t, c] = ST[l.status] || ST.open; return `<span class="pill ${overdue(l) && l.status === 'open' ? 'p-q' : c}">${overdue(l) && l.status === 'open' ? 'Quá hạn' : t}</span>`; };
@@ -233,15 +235,14 @@ function vBorrow() {
   if (!f.due) { const t = new Date(Date.now() + 4 * 3600e3); t.setMinutes(t.getMinutes() < 30 ? 30 : 60, 0, 0); f.due = toLocalInput(t); }
   app.innerHTML = `<h1>Mượn thiết bị</h1>
   <div class="f2"><div><label for="gv">Họ và tên giảng viên</label><input id="gv" value="${esc(f.gv)}" autocomplete="name"></div>
-  <div><label for="bm">Bộ môn</label><select id="bm">${bms().map(b => `<option ${f.bm === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>
   <div><label for="lop">Lớp</label><input id="lop" value="${esc(f.lop)}" placeholder="D45"></div>
-  <div><label for="tiet">Tiết học</label><input id="tiet" value="${esc(f.tiet)}" placeholder="Tiết 1-3"></div></div>
-  <div class="f2" style="margin-top:10px"><div><label for="mon">Môn học, bài</label><input id="mon" value="${esc(f.mon)}"></div>
+  <div><label for="tiet">Tiết học</label><input id="tiet" value="${esc(f.tiet)}" placeholder="Tiết 1-3"></div>
   <div><label for="due">Hạn trả</label><input id="due" type="datetime-local" value="${esc(f.due)}"></div></div>
-  <div class="box"><b>Học phần và gợi ý thiết bị</b>
+  <div class="box"><b>Học phần</b>
   <div class="f2" style="margin-top:6px"><div><label for="he">Hệ đào tạo</label><select id="he"><option value="dh">Hệ đại học (học phần theo Học liệu KTHS)</option><option value="tc" ${f.he === 'tc' ? 'selected' : ''}>Hệ trung cấp (môn KT01–KT11)</option></select></div>
   <div><label for="ctm">${f.he === 'tc' ? 'Môn học' : 'Học phần'}</label><select id="ctm"><option value="">${f.he === 'tc' ? 'Chọn môn…' : 'Chọn học phần…'}</option>${ctList(f.he).map(c => `<option value="${c[0]}" ${f.ctm === c[0] ? 'selected' : ''}>${f.he === 'tc' ? c[0] : c[0].slice(2) + '.'} ${esc(c[1])}</option>`).join('')}</select></div>
   <div style="grid-column:1/-1"><label for="ctc">Nội dung thực hành</label><select id="ctc"></select></div></div><div class="sug" id="sug"></div></div>
+  <div style="margin-top:10px"><label for="mon">Học phần, bài (tự điền, sửa được)</label><input id="mon" value="${esc(f.mon)}"></div>
   <div class="box"><label for="dev" style="font-size:16px">1. Chọn phương tiện</label>
   <select id="dev"><option value="">Chọn phương tiện…</option>${MANG.map(m => { const ds = S.devices.filter(d => mangOf(d) === m); return ds.length ? `<optgroup label="${esc(m)}">${ds.map(d => `<option value="${esc(d.code)}" ${UI.dev === d.code ? 'selected' : ''}>${esc(d.name)} (${esc(d.code)})</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
   <div id="units"></div></div>
@@ -254,8 +255,7 @@ function vBorrow() {
   <p id="bErr" class="err" role="alert"></p>
   <button class="btn big" id="send">Gửi phiếu mượn</button>
   <p class="mut">Trình tự: giảng viên ký nhận và gửi phiếu, cán bộ quản lý ký giao thì phiếu mới có hiệu lực. Chiếc đã mượn hoặc đang chờ ký tô xám, không chọn được.</p>`;
-  ['gv','bm','lop','tiet','mon','due'].forEach(id => $('#' + id).addEventListener('input', e => { f[id] = e.target.value; snap(); }));
-  if (!f.bm) f.bm = $('#bm').value;
+  ['gv','lop','tiet','mon','due'].forEach(id => $('#' + id).addEventListener('input', e => { f[id] = e.target.value; snap(); }));
   $('#dev').addEventListener('change', e => { UI.dev = e.target.value; rUnits(); });
   const fillCh = () => { const c = ctOf(f.ctm); $('#ctc').innerHTML = c ? c[2].map((h, i) => `<option value="${i}" ${+f.ctc === i ? 'selected' : ''}>${esc(h[0])}</option>`).join('') : `<option value="">Chọn ${f.he === 'tc' ? 'môn' : 'học phần'} trước</option>`; };
   const setMon = () => { const c = ctOf(f.ctm); if (!c) return; f.ctc = +$('#ctc').value || 0; f.mon = (f.he === 'tc' ? c[0] + ' ' : 'Học phần ' + c[0].slice(2) + '. ') + c[1] + ', ' + c[2][f.ctc][0]; $('#mon').value = f.mon; rUnits(); snap(); };
@@ -358,15 +358,15 @@ async function submitLoan() {
     if (clash.length) { clash.forEach(i => delete UI.sel[i]); rUnits(); err.textContent = 'Vừa có người mượn ' + clash.join(', ') + '. Đã bỏ khỏi danh sách, thầy kiểm tra lại.'; return; }
     const now = Date.now(), id = 'L' + now, nd = new Date(now), no = pad(nd.getDate()) + pad(nd.getMonth() + 1) + '-' + pad(nd.getHours()) + pad(nd.getMinutes()) + '/' + nd.getFullYear();
     const items = ids.map(i => ({ unitId: i, devCode: UI.sel[i].devCode, name: UI.sel[i].name, serial: UI.sel[i].serial, outCond: devOf(UI.sel[i].devCode)?.cond || 'Tốt' }));
-    const loan = { no, gvId: me, gvName: f.gv.trim(), boMon: f.bm, lop: f.lop.trim(), tiet: f.tiet.trim(), mon: (f.mon || '').trim(), hp: f.ctm || '', outAt: now, dueAt: due, items, outPhotos: UI.photos.slice(), outSign: sigPads.s1.data(), status: 'pending' };
+    const loan = { no, gvId: me, gvName: f.gv.trim(), boMon: hpName(f.ctm), lop: f.lop.trim(), tiet: f.tiet.trim(), mon: (f.mon || '').trim(), hp: f.ctm || '', outAt: now, dueAt: due, items, outPhotos: UI.photos.slice(), outSign: sigPads.s1.data(), status: 'pending' };
     await db.doc('gv/' + me).set({ name: loan.gvName, boMon: loan.boMon, at: now });
     const got = [];
     try { for (const i of ids) { await db.doc('locks/' + i).set({ loan: id, gvId: me, at: now }); got.push(i); } }
     catch (x) { err.textContent = 'Vừa có người khác mượn một chiếc trong danh sách, thầy/cô chọn lại.'; ids.filter(i => !got.includes(i)).forEach(i => delete UI.sel[i]); rUnits(); return; }
     await db.doc(lp({ gvId: me, id })).set(loan);
-    const txt = `${loan.gvName} (Bộ môn ${loan.boMon}) mượn ${items.length} chiếc: ${ids.join(', ')}. Lớp ${loan.lop}, ${loan.tiet}${loan.mon ? ', ' + loan.mon : ''}. Mượn lúc ${fmt(now)}, hạn trả ${fmt(due)}. Phiếu số ${no}, kèm ${UI.photos.length} ảnh. Phiếu đang chờ thầy ký giao trên trang quản lý.`;
+    const txt = `${loan.gvName} (${loan.boMon || 'chưa chọn học phần'}) mượn ${items.length} chiếc: ${ids.join(', ')}. Lớp ${loan.lop}, ${loan.tiet}${loan.mon ? ', ' + loan.mon : ''}. Mượn lúc ${fmt(now)}, hạn trả ${fmt(due)}. Phiếu số ${no}, kèm ${UI.photos.length} ảnh. Phiếu đang chờ thầy ký giao trên trang quản lý.`;
     const mailed = await notify(txt, 'Chờ ký giao, phiếu ' + no + ': ' + loan.gvName);
-    UI.sel = {}; UI.photos = []; UI.form = { gv: f.gv, bm: f.bm }; UI.dev = ''; UI.bb = id; snap();
+    UI.sel = {}; UI.photos = []; UI.form = { gv: f.gv, he: f.he }; UI.dev = ''; UI.bb = id; snap();
     toast('Đã gửi phiếu ' + no + ', chờ cán bộ quản lý ký giao' + (mailed ? ' (đã báo Gmail)' : ''));
     location.hash = 'bien-ban-' + id;
   } catch (e) { err.textContent = 'Không lưu được phiếu: ' + (e && e.message || e); }
@@ -497,8 +497,8 @@ function vStats() {
   <div class="mut" id="pl" style="margin-top:14px"></div><h1 id="sh"></h1><div class="kpis" id="sk"></div>
   <h2 id="tt"></h2><div class="bars" id="tr"></div><div id="trl" style="display:grid;gap:6px;margin-top:4px"></div>
   <div class="grid2"><section><h2>Dùng nhiều nhất</h2><div id="top"></div></section><section><h2>Ít dùng nhất</h2><div id="low"></div></section></div>
-  <div class="grid2"><section><h2>Tình trạng khi trả, theo quý</h2><div id="cond"></div></section><section><h2>Theo bộ môn</h2><div id="dep"></div></section></div>
-  <div class="grid2"><section><h2>Theo mảng</h2><div id="mg"></div></section><section><h2>Theo học phần, môn học</h2><div id="hpk"></div></section></div>`;
+  <div class="grid2"><section><h2>Tình trạng khi trả, theo quý</h2><div id="cond"></div></section><section><h2>Theo học phần</h2><div id="dep"></div></section></div>
+  <section><h2>Theo mảng</h2><div id="mg"></div></section>`;
   app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { UI.stat = b.dataset.st; build(); });
   $('#sy').onchange = e => { UI.year = +e.target.value; refresh(); };
   $('#sm').onchange = e => { UI.month = +e.target.value; refresh(); };
@@ -533,10 +533,8 @@ function rStats() {
       return `<div style="display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px"><b>Quý ${['I','II','III','IV'][q]}</b>${t ? `<div class="stack">${COND.map(c => { const n = rs.filter(r => r.it.retCond === c).length; return n ? `<i style="width:${n / t * 100}%;background:${CCOL[c]}">${n}</i>` : ''; }).join('')}</div>` : '<span class="mut">Chưa có lượt trả</span>'}</div>`; }).join('');
   const mg = MANG.map(m => [m, S.devices.filter(d => mangOf(d) === m).length, L.filter(({ it }) => mangOf(devOf(it.devCode) || {}) === m).length]);
   $('#mg').innerHTML = `<div class="scroll"><table><thead><tr><th>Mảng</th><th style="text-align:right">Số loại phương tiện</th><th style="text-align:right">Lượt mượn trong kỳ</th></tr></thead><tbody>${mg.map(([m, n, v]) => `<tr><td>${esc(m)}</td><td style="text-align:right">${n}</td><td style="text-align:right;font-weight:700">${v}</td></tr>`).join('')}</tbody></table></div>`;
-  const hpc = {}; L.forEach(({ l }) => { if (l.hp) hpc[l.hp] = (hpc[l.hp] || 0) + 1; });
-  $('#hpk').innerHTML = Object.keys(hpc).length ? `<div class="scroll"><table><thead><tr><th>Học phần, môn học</th><th style="text-align:right">Lượt mượn</th></tr></thead><tbody>${Object.entries(hpc).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const c = ctOf(k); return `<tr><td>${esc(c ? (k.startsWith('HP') ? k.slice(2) + '. ' : k + ' ') + c[1] : k)}</td><td style="text-align:right;font-weight:700">${v}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mut">Chưa có dữ liệu.</p>';
-  const dep = {}; L.forEach(({ l, it }) => { const d = dep[l.boMon] ||= { n: 0, ok: 0, r: 0, dm: 0 }; d.n++; if (l.status === 'returned') { d.r++; if (l.returnAt <= l.dueAt) d.ok++; } if (it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)) d.dm++; });
-  $('#dep').innerHTML = Object.keys(dep).length ? `<div class="scroll"><table><thead><tr><th>Bộ môn</th><th style="text-align:right">Lượt</th><th style="text-align:right">Đúng hạn</th><th style="text-align:right">Hư hỏng</th></tr></thead><tbody>${Object.entries(dep).sort((a, b) => b[1].n - a[1].n).map(([k, d]) => `<tr><td>${esc(k)}</td><td style="text-align:right;font-weight:700">${d.n}</td><td style="text-align:right">${d.r ? Math.round(d.ok / d.r * 100) + '%' : '—'}</td><td style="text-align:right;color:${d.dm ? 'var(--red)' : 'inherit'}">${d.dm}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Chưa có dữ liệu.</p>';
+  const dep = {}; L.forEach(({ l, it }) => { const d = dep[l.boMon || 'Chưa ghi học phần'] ||= { n: 0, ok: 0, r: 0, dm: 0 }; d.n++; if (l.status === 'returned') { d.r++; if (l.returnAt <= l.dueAt) d.ok++; } if (it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)) d.dm++; });
+  $('#dep').innerHTML = Object.keys(dep).length ? `<div class="scroll"><table><thead><tr><th>Học phần</th><th style="text-align:right">Lượt</th><th style="text-align:right">Đúng hạn</th><th style="text-align:right">Hư hỏng</th></tr></thead><tbody>${Object.entries(dep).sort((a, b) => b[1].n - a[1].n).map(([k, d]) => `<tr><td>${esc(k)}</td><td style="text-align:right;font-weight:700">${d.n}</td><td style="text-align:right">${d.r ? Math.round(d.ok / d.r * 100) + '%' : '—'}</td><td style="text-align:right;color:${d.dm ? 'var(--red)' : 'inherit'}">${d.dm}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Chưa có dữ liệu.</p>';
 }
 
 // Biên bản
@@ -596,7 +594,7 @@ function rMinutes() {
   w.innerHTML = `<div class="bb" id="bb"><div class="hd"><div>HỌC VIỆN CẢNH SÁT NHÂN DÂN<br><b>KHOA KỸ THUẬT HÌNH SỰ</b><br>Số: ${esc(l.no)}/BB-PTH</div><div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b>Độc lập - Tự do - Hạnh phúc</b><br><i>Hà Nội, ngày ${pad(d.getDate())} tháng ${pad(d.getMonth() + 1)} năm ${d.getFullYear()}</i></div></div>
   <h3 style="text-align:center;font-size:19px;margin:18px 0 2px">BIÊN BẢN GIAO NHẬN PHƯƠNG TIỆN THỰC HÀNH</h3><p style="text-align:center;margin:0"><i>Phục vụ giảng dạy tại Phòng thực hành</i></p>
   <p>Hồi ${pad(d.getHours())} giờ ${pad(d.getMinutes())} phút, ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}, tại Phòng thực hành, chúng tôi gồm:</p>
-  <p><b>Bên giao:</b> ${esc(S.settings.manager || 'Cán bộ quản lý phòng thực hành')}.<br><b>Bên nhận:</b> Giảng viên ${esc(l.gvName)}. <b>Bộ môn:</b> ${esc(l.boMon)}.<br><b>Mục đích:</b> giảng dạy lớp ${esc(l.lop)}, ${esc(l.tiet)}${l.mon ? ', ' + esc(l.mon) : ''}.</p>
+  <p><b>Bên giao:</b> ${esc(S.settings.manager || 'Cán bộ quản lý phòng thực hành')}.<br><b>Bên nhận:</b> Giảng viên ${esc(l.gvName)}. ${l.boMon ? `<b>Học phần:</b> ${esc(l.boMon)}.` : ''}<br><b>Mục đích:</b> giảng dạy lớp ${esc(l.lop)}, ${esc(l.tiet)}${l.mon ? ', ' + esc(l.mon) : ''}.</p>
   <table><thead><tr><th>Stt</th><th>Tên phương tiện</th><th>Mã, serial</th><th>Tình trạng khi giao</th><th>Tình trạng khi nhận lại</th></tr></thead><tbody>${(l.items || []).map((it, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.unitId)}${it.serial ? ' · ' + esc(it.serial) : ''}</td><td>${esc(it.outCond)}</td><td>${esc(it.retCond || '')}</td></tr>`).join('')}</tbody></table>
   <p><b>Thời hạn trả:</b> ${esc(fmt(l.dueAt))}. <b>Thực tế trả:</b> ${l.returnAt ? esc(fmt(l.returnAt)) : 'chưa trả'}.${l.retNote ? '<br><b>Ghi chú khi trả:</b> ' + esc(l.retNote) : ''}</p>
   ${imgs.length ? `<p><b>Ảnh chụp tình trạng</b></p><div class="ph">${imgs.map(([p, t]) => `<div><img src="${esc(photo(p))}" alt="${t}" crossorigin="anonymous">${t}</div>`).join('')}</div>` : ''}
@@ -734,7 +732,7 @@ function exportReport() {
   const ret = S.loans.filter(l => l.outAt >= from && l.outAt < to && l.status === 'returned');
   xlsxOut('Bao_cao_' + label.replace(/[^\w]+/g, '_') + '.xlsx', [
     ['Tong hop', [['BÁO CÁO SỬ DỤNG PHÒNG THỰC HÀNH'], ['Kỳ báo cáo', label], ['Lượt mượn (theo chiếc)', L.length], ['Số phiếu', new Set(L.map(r => r.l.id)).size], ['Phiếu đã trả', ret.length], ['Trả đúng hạn', ret.filter(l => l.returnAt <= l.dueAt).length], ['Phát sinh hư hỏng', L.filter(({ it }) => it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)).length], ...MANG.map(m => ['Lượt mượn mảng ' + m, L.filter(({ it }) => mangOf(devOf(it.devCode) || {}) === m).length]), ['Lập lúc', fmt(Date.now())]]],
-    ['Chi tiet', [['Số phiếu', 'Mã chiếc', 'Thiết bị', 'Serial', 'Giảng viên', 'Bộ môn', 'Lớp', 'Tiết', 'Môn, bài', 'Mượn lúc', 'Hạn trả', 'Trả lúc', 'TT khi giao', 'TT khi trả', 'Ghi chú'], ...L.map(({ l, it }) => [l.no, it.unitId, it.name, it.serial, l.gvName, l.boMon, l.lop, l.tiet, l.mon, fmt(l.outAt), fmt(l.dueAt), fmt(l.returnAt), it.outCond, it.retCond || '', l.retNote || ''])]],
+    ['Chi tiet', [['Số phiếu', 'Mã chiếc', 'Thiết bị', 'Serial', 'Giảng viên', 'Học phần', 'Lớp', 'Tiết', 'Môn, bài', 'Mượn lúc', 'Hạn trả', 'Trả lúc', 'TT khi giao', 'TT khi trả', 'Ghi chú'], ...L.map(({ l, it }) => [l.no, it.unitId, it.name, it.serial, l.gvName, l.boMon, l.lop, l.tiet, l.mon, fmt(l.outAt), fmt(l.dueAt), fmt(l.returnAt), it.outCond, it.retCond || '', l.retNote || ''])]],
     ['Theo thiet bi', [['Mã', 'Thiết bị', 'Mảng', 'Lượt mượn', 'Tình trạng hiện tại'], ...S.devices.map(d => [d.code, d.name, mangOf(d), cnt[d.code], d.cond]).sort((a, b) => b[3] - a[3])]]
   ]);
 }
