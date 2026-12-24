@@ -107,6 +107,10 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const COND = ['Tốt','Khá','Trung bình','Kém','Hỏng'];
+const MANG = ['Khám nghiệm hiện trường','Giám định','Kỹ thuật phòng, chống tội phạm'];
+// rows from before the field existed belong to KNHT
+const mangOf = d => MANG.includes(d.mang) ? d.mang : MANG[0];
+const toMang = v => { const n = String(v || '').toLowerCase(); return /gi[aá]m|gđ|^gd/.test(n) ? MANG[1] : /ph[oò]ng|pctp|ch[oố]ng/.test(n) ? MANG[2] : /kh[aá]m|knht|hi[eệ]n/.test(n) ? MANG[0] : ''; };
 const CCOL = {'Tốt':'#1f7a4d','Khá':'#4f8fbf','Trung bình':'#d79a1c','Kém':'#c62828','Hỏng':'#6b1414'};
 const BM_DEF = ['Khám nghiệm hiện trường','Dấu vết học','Giám định kỹ thuật hình sự','Pháp y','Kỹ thuật phòng, chống tội phạm'];
 const S = { devices: [], loans: [], locks: {}, settings: {}, ready: { d: false, l: false } };
@@ -214,7 +218,7 @@ function vBorrow() {
   <div class="f2" style="margin-top:6px"><div><label for="ctm">Môn học</label><select id="ctm"><option value="">Chọn môn…</option>${CT.map(c => `<option value="${c[0]}" ${f.ctm === c[0] ? 'selected' : ''}>${c[0]} · ${esc(c[1])}</option>`).join('')}</select></div>
   <div><label for="ctc">Chương, nội dung thực hành</label><select id="ctc"></select></div></div><div class="sug" id="sug"></div></div>
   <div class="box"><label for="dev" style="font-size:16px">1. Chọn phương tiện</label>
-  <select id="dev"><option value="">Chọn phương tiện…</option>${S.devices.map(d => `<option value="${esc(d.code)}" ${UI.dev === d.code ? 'selected' : ''}>${esc(d.name)} (${esc(d.code)})</option>`).join('')}</select>
+  <select id="dev"><option value="">Chọn phương tiện…</option>${MANG.map(m => { const ds = S.devices.filter(d => mangOf(d) === m); return ds.length ? `<optgroup label="${esc(m)}">${ds.map(d => `<option value="${esc(d.code)}" ${UI.dev === d.code ? 'selected' : ''}>${esc(d.name)} (${esc(d.code)})</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
   <div id="units"></div></div>
   <div style="display:flex;justify-content:space-between"><b>Đã chọn</b><b id="selN" style="color:var(--blue)"></b></div><div id="selList"></div>
   <h2>Ảnh tình trạng khi mượn</h2>
@@ -398,7 +402,7 @@ async function submitReturn(l) {
 // Danh mục
 function vCatalog() {
   app.innerHTML = `<h1>Danh mục thiết bị</h1><div class="f2"><div><label for="q">Tìm theo tên, mã, model, serial</label><input id="q" value="${esc(UI.q)}" type="search"></div>
-  <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="xCat">Xuất Excel danh mục</button></div></div>
+  <div style="display:flex;align-items:end;gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><label for="fm">Mảng</label><select id="fm"><option value="">Tất cả các mảng</option>${MANG.map(m => `<option ${UI.mang === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div><button class="btn ghost" id="xCat">Xuất Excel danh mục</button></div></div>
   ${owner ? `<details class="box" id="upd"><summary style="font-weight:700;cursor:pointer">Bổ sung, cập nhật phương tiện</summary>
   <h2 style="margin-top:12px">Cách 1. Cập nhật bằng file Excel</h2>
   <p class="mut" style="margin-top:0">Tải file danh mục hiện tại, thêm dòng mới hoặc sửa dòng cũ (để trống cột Mã thì trang tự cấp mã; serial từng chiếc cách nhau dấu chấm phẩy), rồi tải lên. Dòng không có trong file sẽ được giữ nguyên, không bị xóa.</p>
@@ -408,7 +412,7 @@ function vCatalog() {
   <div><label for="nSer">Serial từng chiếc (cách nhau ;)</label><input id="nSer" placeholder="SN001; SN002"></div><div><label for="nSl">Số lượng</label><input id="nSl" type="number" min="1" value="1"></div>
   <div><label for="nDvt">Đơn vị tính</label><input id="nDvt" value="Chiếc"></div><div><label for="nNam">Năm sử dụng</label><input id="nNam" value="${new Date().getFullYear()}"></div>
   <div><label for="nNuoc">Nước sản xuất</label><input id="nNuoc"></div><div><label for="nCond">Tình trạng</label><select id="nCond">${COND.map(c => `<option>${c}</option>`).join('')}</select></div>
-  <div><label for="nLoai">Loại tài sản</label><select id="nLoai"><option>Chuyên dùng</option><option>Tài sản đặc biệt</option></select></div><div><label for="nPos">Vị trí</label><input id="nPos" placeholder="Tủ, ngăn"></div>
+  <div><label for="nMang">Mảng *</label><select id="nMang">${MANG.map(m => `<option ${UI.mang === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div><div><label for="nLoai">Loại tài sản</label><select id="nLoai"><option>Chuyên dùng</option><option>Tài sản đặc biệt</option></select></div><div><label for="nPos">Vị trí</label><input id="nPos" placeholder="Tủ, ngăn"></div>
   <div><label for="nCode">Mã (để trống tự cấp)</label><input id="nCode" placeholder="${esc(nextCode())}"></div><div><label for="nNote">Ghi chú</label><input id="nNote"></div></div>
   <p id="nErr" class="err" role="alert"></p><button class="btn" id="nAdd">Thêm vào danh mục</button></details>` : ''}
   <div id="cat" style="margin-top:14px"></div><div id="qr"></div>`;
@@ -418,23 +422,24 @@ function vCatalog() {
     $('#nAdd').onclick = quickAdd;
   }
   $('#q').addEventListener('input', e => { UI.q = e.target.value; rCatalog(); });
+  $('#fm').addEventListener('change', e => { UI.mang = e.target.value; rCatalog(); });
   $('#xCat').onclick = exportCatalog;
 }
 function rCatalog() {
   const el = $('#cat'); if (!el) return;
   const lk = locked(), q = UI.q.trim().toLowerCase();
-  const list = S.devices.filter(d => !q || [d.code, d.name, d.model, d.serialAll].join(' ').toLowerCase().includes(q));
+  const list = S.devices.filter(d => (!UI.mang || mangOf(d) === UI.mang) && (!q || [d.code, d.name, d.model, d.serialAll].join(' ').toLowerCase().includes(q)));
   el.innerHTML = `<div class="scroll"><table class="stk"><thead><tr><th>Mã</th><th>Thiết bị</th><th>Sẵn sàng</th><th>Tình trạng</th><th>Vị trí</th><th>Hướng dẫn</th><th></th></tr></thead><tbody>${list.map(d => {
     const busy = d.units.filter(u => lk[u.id]).length;
-    return `<tr><td data-l="Mã"><b style="color:var(--blue)">${esc(d.code)}</b></td><td data-l="Thiết bị">${esc(d.name)}<div class="mut">${esc(d.model)}${d.nuoc ? ' · ' + esc(d.nuoc) : ''}${d.nam ? ' · ' + esc(d.nam) : ''} · ${esc(d.loai)}</div></td>
+    return `<tr><td data-l="Mã"><b style="color:var(--blue)">${esc(d.code)}</b></td><td data-l="Thiết bị">${esc(d.name)}<div class="mut">${esc(d.model)}${d.nuoc ? ' · ' + esc(d.nuoc) : ''}${d.nam ? ' · ' + esc(d.nam) : ''} · ${esc(d.loai)}</div>${owner ? `<select data-mang="${esc(d.code)}" aria-label="Mảng ${esc(d.code)}" style="margin-top:4px">${MANG.map(m => `<option ${mangOf(d) === m ? 'selected' : ''}>${m}</option>`).join('')}</select>` : `<div class="mut">${esc(mangOf(d))}</div>`}</td>
     <td data-l="Sẵn sàng">${d.units.length - busy}/${d.units.length}</td><td data-l="Tình trạng">${esc(d.cond)}</td>
     <td data-l="Vị trí">${owner ? `<input data-pos="${esc(d.code)}" value="${esc(d.pos)}" placeholder="Tủ, ngăn" aria-label="Vị trí ${esc(d.code)}">` : esc(d.pos || '—')}</td>
     <td data-l="Hướng dẫn">${owner ? `<textarea data-guide="${esc(d.code)}" aria-label="Hướng dẫn sử dụng ${esc(d.code)}" placeholder="Các bước sử dụng, lưu ý an toàn">${esc(d.guide)}</textarea>` : (d.guide ? `<details><summary>Xem</summary><div style="white-space:pre-wrap">${esc(d.guide)}</div></details>` : '—')}</td>
     <td><button class="btn ghost" data-qr="${esc(d.code)}">Mã QR</button></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 app.addEventListener('change', async e => {
-  const p = e.target.closest('[data-pos],[data-guide]'); if (!p || !owner) return;
-  const code = p.dataset.pos || p.dataset.guide, field = p.dataset.pos ? 'pos' : 'guide';
+  const p = e.target.closest('[data-pos],[data-guide],[data-mang]'); if (!p || !owner) return;
+  const code = p.dataset.pos || p.dataset.guide || p.dataset.mang, field = p.dataset.pos ? 'pos' : p.dataset.guide ? 'guide' : 'mang';
   try { await db.doc('devices/' + code).update({ [field]: p.value.trim() }); toast('Đã lưu ' + code); } catch (er) { toast('Không lưu được: ' + (er.message || er)); }
 });
 app.addEventListener('click', async e => {
@@ -466,7 +471,8 @@ function vStats() {
   <div class="mut" id="pl" style="margin-top:14px"></div><h1 id="sh"></h1><div class="kpis" id="sk"></div>
   <h2 id="tt"></h2><div class="bars" id="tr"></div><div id="trl" style="display:grid;gap:6px;margin-top:4px"></div>
   <div class="grid2"><section><h2>Dùng nhiều nhất</h2><div id="top"></div></section><section><h2>Ít dùng nhất</h2><div id="low"></div></section></div>
-  <div class="grid2"><section><h2>Tình trạng khi trả, theo quý</h2><div id="cond"></div></section><section><h2>Theo bộ môn</h2><div id="dep"></div></section></div>`;
+  <div class="grid2"><section><h2>Tình trạng khi trả, theo quý</h2><div id="cond"></div></section><section><h2>Theo bộ môn</h2><div id="dep"></div></section></div>
+  <section><h2>Theo mảng</h2><div id="mg"></div></section>`;
   app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { UI.stat = b.dataset.st; build(); });
   $('#sy').onchange = e => { UI.year = +e.target.value; refresh(); };
   $('#sm').onchange = e => { UI.month = +e.target.value; refresh(); };
@@ -499,6 +505,8 @@ function rStats() {
   $('#cond').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px" class="mut">${COND.map(c => `<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${CCOL[c]}"></i> ${c}</span>`).join('')}</div>` +
     [0,1,2,3].map(q => { const rs = lines(new Date(y, q * 3, 1).getTime(), new Date(y, q * 3 + 3, 1).getTime()).filter(r => r.it.retCond), t = rs.length;
       return `<div style="display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px"><b>Quý ${['I','II','III','IV'][q]}</b>${t ? `<div class="stack">${COND.map(c => { const n = rs.filter(r => r.it.retCond === c).length; return n ? `<i style="width:${n / t * 100}%;background:${CCOL[c]}">${n}</i>` : ''; }).join('')}</div>` : '<span class="mut">Chưa có lượt trả</span>'}</div>`; }).join('');
+  const mg = MANG.map(m => [m, S.devices.filter(d => mangOf(d) === m).length, L.filter(({ it }) => mangOf(devOf(it.devCode) || {}) === m).length]);
+  $('#mg').innerHTML = `<div class="scroll"><table><thead><tr><th>Mảng</th><th style="text-align:right">Số loại phương tiện</th><th style="text-align:right">Lượt mượn trong kỳ</th></tr></thead><tbody>${mg.map(([m, n, v]) => `<tr><td>${esc(m)}</td><td style="text-align:right">${n}</td><td style="text-align:right;font-weight:700">${v}</td></tr>`).join('')}</tbody></table></div>`;
   const dep = {}; L.forEach(({ l, it }) => { const d = dep[l.boMon] ||= { n: 0, ok: 0, r: 0, dm: 0 }; d.n++; if (l.status === 'returned') { d.r++; if (l.returnAt <= l.dueAt) d.ok++; } if (it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)) d.dm++; });
   $('#dep').innerHTML = Object.keys(dep).length ? `<div class="scroll"><table><thead><tr><th>Bộ môn</th><th style="text-align:right">Lượt</th><th style="text-align:right">Đúng hạn</th><th style="text-align:right">Hư hỏng</th></tr></thead><tbody>${Object.entries(dep).sort((a, b) => b[1].n - a[1].n).map(([k, d]) => `<tr><td>${esc(k)}</td><td style="text-align:right;font-weight:700">${d.n}</td><td style="text-align:right">${d.r ? Math.round(d.ok / d.r * 100) + '%' : '—'}</td><td style="text-align:right;color:${d.dm ? 'var(--red)' : 'inherit'}">${d.dm}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Chưa có dữ liệu.</p>';
 }
@@ -614,11 +622,11 @@ async function xlsxOut(name, sheets) {
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   await save(name, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }
-const CAT_HEAD = ['Mã', 'Tên tài sản', 'Model', 'Serial', 'Năm', 'Nước SX', 'Đvt', 'SL', 'Tình trạng', 'Loại tài sản', 'Vị trí', 'Cán bộ quản lý', 'Ghi chú', 'Đang mượn'];
-const CAT_KEY = ['code', 'name', 'model', 'serialAll', 'nam', 'nuoc', 'dvt', 'sl', 'cond', 'loai', 'pos', 'canbo', 'note'];
+const CAT_HEAD = ['Mã', 'Tên tài sản', 'Model', 'Serial', 'Năm', 'Nước SX', 'Đvt', 'SL', 'Tình trạng', 'Mảng', 'Loại tài sản', 'Vị trí', 'Cán bộ quản lý', 'Ghi chú', 'Đang mượn'];
+const CAT_KEY = ['code', 'name', 'model', 'serialAll', 'nam', 'nuoc', 'dvt', 'sl', 'cond', 'mang', 'loai', 'pos', 'canbo', 'note'];
 function exportCatalog() {
   const lk = locked();
-  xlsxOut('Danh_muc_thiet_bi.xlsx', [['Danh muc', [CAT_HEAD, ...S.devices.map(d => [...CAT_KEY.map(k => d[k] ?? ''), d.units.filter(u => lk[u.id]).length])]]]);
+  xlsxOut('Danh_muc_thiet_bi.xlsx', [['Danh muc', [CAT_HEAD, ...S.devices.map(d => [...CAT_KEY.map(k => k === 'mang' ? mangOf(d) : d[k] ?? ''), d.units.filter(u => lk[u.id]).length])]]]);
 }
 function nextCode(taken = []) { const all = [...S.devices.map(d => d.code), ...taken]; let n = Math.max(0, ...all.map(c => +(c.match(/\d+$/) || [0])[0])) + 1; while (all.includes('TB' + pad(n))) n++; return 'TB' + pad(n); }
 // units keep their ids; a unit still on loan is never dropped
@@ -635,6 +643,7 @@ function mkUnits(code, serialAll, sl, old = []) {
 function mkDevice(r, old, stt) {
   const d = { ...(old || { stt, pos: '', guide: '' }) };
   CAT_KEY.forEach(k => { if (r[k] !== undefined && r[k] !== '') d[k] = k === 'sl' ? (+r[k] || null) : String(r[k]).trim(); });
+  d.mang = toMang(d.mang) || mangOf(old || {});
   if (!COND.includes(d.cond)) d.cond = d.cond === 'TB' ? 'Trung bình' : (d.cond || 'Tốt');
   // legacy rows hold free-text serials: rebuild units only when serial or quantity actually changed
   d.units = old && String(old.serialAll ?? '') === String(d.serialAll ?? '') && (old.sl ?? null) === (d.sl ?? null) ? old.units : mkUnits(d.code, d.serialAll, d.sl, old?.units);
@@ -649,7 +658,7 @@ async function quickAdd() {
   const code = (v('nCode') || nextCode()).toUpperCase();
   if (!/^[A-Z0-9-]{2,12}$/.test(code)) { err.textContent = 'Mã chỉ gồm chữ, số, dấu gạch, 2–12 ký tự.'; return; }
   if (devOf(code)) { err.textContent = 'Mã ' + code + ' đã có trong danh mục.'; return; }
-  const d = mkDevice({ code, name: v('nName'), model: v('nModel'), serialAll: v('nSer'), sl: v('nSl'), dvt: v('nDvt'), nam: v('nNam'), nuoc: v('nNuoc'), cond: v('nCond'), loai: v('nLoai'), pos: v('nPos'), note: v('nNote'), canbo: S.devices[0]?.canbo || '' }, null, Math.max(0, ...S.devices.map(x => x.stt || 0)) + 1);
+  const d = mkDevice({ code, name: v('nName'), model: v('nModel'), serialAll: v('nSer'), sl: v('nSl'), dvt: v('nDvt'), nam: v('nNam'), nuoc: v('nNuoc'), cond: v('nCond'), loai: v('nLoai'), mang: v('nMang'), pos: v('nPos'), note: v('nNote'), canbo: S.devices[0]?.canbo || '' }, null, Math.max(0, ...S.devices.map(x => x.stt || 0)) + 1);
   try { await saveDevices([d]); toast('Đã thêm ' + code + ' (' + d.units.length + ' chiếc)'); ['nName', 'nModel', 'nSer', 'nCode', 'nNote', 'nNuoc', 'nPos'].forEach(i => $('#' + i).value = ''); $('#nCode').placeholder = nextCode([code]); }
   catch (e) { err.textContent = 'Không lưu được: ' + (e && e.message || e); }
 }
@@ -663,7 +672,7 @@ async function importCatalog(file) {
     const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
     const hi = rows.findIndex(r => r.some(c => norm(c) === 'tentaisan' || norm(c) === 'tenphuongtien'));
     if (hi < 0) { out.innerHTML = '<p class="err">Không thấy dòng tiêu đề có cột "Tên tài sản". Thầy dùng file tải từ nút bên cạnh.</p>'; return; }
-    const alias = { ma: 'code', tentaisan: 'name', tenphuongtien: 'name', model: 'model', serial: 'serialAll', nam: 'nam', namsudung: 'nam', nuocsx: 'nuoc', nuocsanxuat: 'nuoc', dvt: 'dvt', donvitinh: 'dvt', sl: 'sl', soluong: 'sl', tinhtrang: 'cond', loaitaisan: 'loai', vitri: 'pos', canboquanly: 'canbo', ghichu: 'note' };
+    const alias = { ma: 'code', tentaisan: 'name', tenphuongtien: 'name', model: 'model', serial: 'serialAll', nam: 'nam', namsudung: 'nam', nuocsx: 'nuoc', nuocsanxuat: 'nuoc', dvt: 'dvt', donvitinh: 'dvt', sl: 'sl', soluong: 'sl', tinhtrang: 'cond', mang: 'mang', mangnghiepvu: 'mang', linhvuc: 'mang', nhom: 'mang', loaitaisan: 'loai', vitri: 'pos', canboquanly: 'canbo', ghichu: 'note' };
     const cols = rows[hi].map(c => alias[norm(c)]);
     const taken = [], add = [], upd = [], seen = new Set(); let same = 0, bad = 0, stt = Math.max(0, ...S.devices.map(x => x.stt || 0));
     rows.slice(hi + 1).forEach(r => {
@@ -677,7 +686,7 @@ async function importCatalog(file) {
       seen.add(code); o.code = code;
       const d = mkDevice(o, old, ++stt);
       if (!old) add.push(d);
-      else if (JSON.stringify({ ...d, id: 0 }) !== JSON.stringify({ ...old, id: 0 })) upd.push([old, d]); else same++;
+      else if (JSON.stringify({ ...d, id: 0 }) !== JSON.stringify({ ...old, mang: mangOf(old), id: 0 })) upd.push([old, d]); else same++;
     });
     pendingImp = [...add, ...upd.map(x => x[1])];
     const ch = (o, d) => CAT_KEY.filter(k => String(o[k] ?? '') !== String(d[k] ?? '')).map(k => CAT_HEAD[CAT_KEY.indexOf(k)]).join(', ') + (o.units.length !== d.units.length ? `, số chiếc ${o.units.length}→${d.units.length}` : '');
@@ -696,9 +705,9 @@ function exportReport() {
   const cnt = {}; S.devices.forEach(d => cnt[d.code] = 0); L.forEach(({ it }) => cnt[it.devCode]++);
   const ret = S.loans.filter(l => l.outAt >= from && l.outAt < to && l.status === 'returned');
   xlsxOut('Bao_cao_' + label.replace(/[^\w]+/g, '_') + '.xlsx', [
-    ['Tong hop', [['BÁO CÁO SỬ DỤNG PHÒNG THỰC HÀNH'], ['Kỳ báo cáo', label], ['Lượt mượn (theo chiếc)', L.length], ['Số phiếu', new Set(L.map(r => r.l.id)).size], ['Phiếu đã trả', ret.length], ['Trả đúng hạn', ret.filter(l => l.returnAt <= l.dueAt).length], ['Phát sinh hư hỏng', L.filter(({ it }) => it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)).length], ['Lập lúc', fmt(Date.now())]]],
+    ['Tong hop', [['BÁO CÁO SỬ DỤNG PHÒNG THỰC HÀNH'], ['Kỳ báo cáo', label], ['Lượt mượn (theo chiếc)', L.length], ['Số phiếu', new Set(L.map(r => r.l.id)).size], ['Phiếu đã trả', ret.length], ['Trả đúng hạn', ret.filter(l => l.returnAt <= l.dueAt).length], ['Phát sinh hư hỏng', L.filter(({ it }) => it.retCond && COND.indexOf(it.retCond) > COND.indexOf(it.outCond)).length], ...MANG.map(m => ['Lượt mượn mảng ' + m, L.filter(({ it }) => mangOf(devOf(it.devCode) || {}) === m).length]), ['Lập lúc', fmt(Date.now())]]],
     ['Chi tiet', [['Số phiếu', 'Mã chiếc', 'Thiết bị', 'Serial', 'Giảng viên', 'Bộ môn', 'Lớp', 'Tiết', 'Môn, bài', 'Mượn lúc', 'Hạn trả', 'Trả lúc', 'TT khi giao', 'TT khi trả', 'Ghi chú'], ...L.map(({ l, it }) => [l.no, it.unitId, it.name, it.serial, l.gvName, l.boMon, l.lop, l.tiet, l.mon, fmt(l.outAt), fmt(l.dueAt), fmt(l.returnAt), it.outCond, it.retCond || '', l.retNote || ''])]],
-    ['Theo thiet bi', [['Mã', 'Thiết bị', 'Lượt mượn', 'Tình trạng hiện tại'], ...S.devices.map(d => [d.code, d.name, cnt[d.code], d.cond]).sort((a, b) => b[2] - a[2])]]
+    ['Theo thiet bi', [['Mã', 'Thiết bị', 'Mảng', 'Lượt mượn', 'Tình trạng hiện tại'], ...S.devices.map(d => [d.code, d.name, mangOf(d), cnt[d.code], d.cond]).sort((a, b) => b[3] - a[3])]]
   ]);
 }
 async function exportPdf() {

@@ -3,7 +3,21 @@
   const CFG = window.PTH_CONFIG || {};
   const sb = supabase.createClient(CFG.url, CFG.anonKey);
   window.sb = sb;
-  window.photo = id => /^https?:/.test(id) ? id : CFG.url + '/storage/v1/object/public/photos/' + id;
+  // photos bucket is private: pages get a blank placeholder tagged with the id, then a short-lived signed link replaces it
+  const PH = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#ph=', signed = new Map();
+  window.photo = id => /^https?:|^data:/.test(id) ? id : (signed.get(id) || PH + id);
+  let phT = 0;
+  const fillPhotos = () => { clearTimeout(phT); phT = setTimeout(async () => {
+    const imgs = [...document.querySelectorAll('img')].filter(i => i.getAttribute('src')?.startsWith(PH));
+    const ids = [...new Set(imgs.map(i => i.getAttribute('src').slice(PH.length)))].filter(id => !signed.has(id));
+    if (ids.length) {
+      const { data } = await sb.storage.from('photos').createSignedUrls(ids, 3600);
+      (data || []).forEach(r => r.signedUrl && signed.set(r.path, r.signedUrl));
+      setTimeout(() => ids.forEach(id => signed.delete(id)), 3000e3); // re-sign before the hour runs out
+    }
+    imgs.forEach(i => { const u = signed.get(i.getAttribute('src').slice(PH.length)); if (u) i.src = u; });
+  }, 30); };
+  new MutationObserver(fillPhotos).observe(document.documentElement, { childList: true, subtree: true });
   let uid = '', prof = null;
 
   // ---------- login / register screen ----------
