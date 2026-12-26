@@ -21,9 +21,13 @@
   let uid = '', prof = null, sign = '';
 
   // ---------- xác thực bằng vân tay, khuôn mặt của máy (passkey) ----------
+  // bắt buộc máy kiểm tra người dùng (vân tay, khuôn mặt hoặc mật mã mở khóa), không nhận thao tác chỉ chạm
+  // shortcut: Supabase chỉ đặt mức 'preferred' và không lưu cờ này, nên chỉ ép được ở trình duyệt; đổi khi máy chủ cho đặt 'required'
+  const cr = navigator.credentials;
+  if (cr) for (const k of ['get', 'create']) { const f = cr[k].bind(cr); cr[k] = o => { const p = o?.publicKey; if (p) { if (k === 'get') p.userVerification = 'required'; else p.authenticatorSelection = { ...p.authenticatorSelection, userVerification: 'required' }; } return f(o); }; }
   const canBio = () => isSecureContext && !!window.PublicKeyCredential;
-  const bioErr = e => new Error(e.code === 'passkey_disabled' ? 'Máy chủ chưa bật đăng nhập bằng vân tay, khuôn mặt. Dùng mã 6 số hoặc mật khẩu.'
-    : /NotAllowed|abort|cancel|timed out/i.test([e.name, e.code, e.message, e.cause?.name].join(' ')) ? 'Chưa nhận được vân tay hoặc khuôn mặt. Nếu máy này chưa đăng ký, hãy đăng ký trước.'
+  const bioErr = e => new Error(e.code === 'passkey_disabled' ? 'Máy chủ chưa bật xác nhận bằng vân tay, khuôn mặt.'
+    : /NotAllowed|abort|cancel|timed out/i.test([e.name, e.code, e.message, e.cause?.name].join(' ')) ? 'Chưa xác nhận được trên máy. Nếu lần đầu dùng máy này, bấm Đăng ký máy trước.'
     : /previously.?registered|InvalidState/i.test([e.name, e.code, e.message].join(' ')) ? 'Máy này đã được đăng ký.' : e.message || String(e));
   const bio = async p => { let r; try { r = await p; } catch (e) { throw bioErr(e); } if (r.error) throw bioErr(r.error); return r.data; };
 
@@ -85,7 +89,7 @@
 
   function askSign(done) {
     show();
-    ov.querySelector('.ac').innerHTML = `<h2>Đăng ký chữ ký</h2><p class="mut" style="margin:0 0 16px">Ký một lần vào khung như khi ký trên giấy. Về sau, mỗi lần nhập đúng mã 6 số thì chữ ký này tự ghi vào biên bản.</p><div class="sigw"><canvas class="sig" aria-label="Khung đăng ký chữ ký"></canvas><button class="btn ghost sm" type="button">Ký lại</button></div><p class="err" role="alert"></p><button class="btn big" type="button">Lưu chữ ký</button><button class="lnk" type="button">Đăng xuất</button>`;
+    ov.querySelector('.ac').innerHTML = `<h2>Đăng ký chữ ký</h2><p class="mut" style="margin:0 0 16px">Ký một lần vào khung như khi ký trên giấy. Về sau, mỗi lần nhập đúng mã 6 số được cấp thì chữ ký này được chèn vào biên bản.</p><div class="sigw"><canvas class="sig" aria-label="Khung đăng ký chữ ký"></canvas><button class="btn ghost sm" type="button">Ký lại</button></div><p class="err" role="alert"></p><button class="btn big" type="button">Lưu chữ ký</button><button class="lnk" type="button">Đăng xuất</button>`;
     const err = $a('.ac .err'), pad = sigPad($a('.sig'), () => { err.textContent = ''; });
     $a('.sigw button').onclick = () => pad.clear(); $a('.ac .lnk').onclick = () => sb.auth.signOut();
     $a('.ac .big').onclick = async e => { const b = e.currentTarget; if (!pad.used()) { err.textContent = 'Cần ký vào khung trước khi lưu.'; return; }
@@ -179,7 +183,9 @@
   const rpc = async (f, a) => { const { data, error } = await sb.rpc(f, a); fail(error); return data; };
   const ident = {
     canBio, list: () => bio(sb.auth.passkey.list()), add: () => bio(sb.auth.registerPasskey()), del: id => bio(sb.auth.passkey.delete({ passkeyId: id })),
-    async passkey() { const was = uid, d = await bio(sb.auth.signInWithPasskey()); if (d?.session?.user?.id !== was) { location.reload(); throw new Error('Vân tay hoặc khuôn mặt này thuộc tài khoản khác.'); } },
+    // không có vân tay, khuôn mặt thì hệ điều hành tự hỏi mật mã mở khóa máy
+    async confirm() { if (!canBio()) throw new Error('Trình duyệt này không xác nhận được. Mở trang bằng Chrome hoặc Safari, không mở trong Zalo, Facebook.');
+      const was = uid, d = await bio(sb.auth.signInWithPasskey()); if (d?.session?.user?.id !== was) { location.reload(); throw new Error('Máy này đã đăng ký cho tài khoản khác.'); } },
     pin: code => rpc('check_pin', { code }), myPin: () => rpc('my_pin'), isBoss: () => rpc('is_owner'), sign: () => sign, saveSign: img => rpc('save_sign', { p_img: img }).then(() => { sign = img; }),
     signLoans: ids => rpc('sign_loans', { ids }), setMgrPin: code => rpc('set_mgr_pin', { code }), pins: () => rpc('admin_pins'), setPin: target => rpc('admin_set_pin', { target }),
     delUser: target => rpc('admin_delete_user', { target }), createLoan: (p_id, p_data) => rpc('create_loan', { p_id, p_data: JSON.parse(JSON.stringify(p_data)) })

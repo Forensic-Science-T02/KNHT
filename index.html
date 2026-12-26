@@ -245,7 +245,7 @@ main:has(~#bulk:not([hidden])) .wrap:last-child{padding-bottom:calc(130px + var(
 .or{display:flex;align-items:center;gap:14px;color:var(--mut);font-size:14px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .pin{position:relative}.pin input{position:absolute;inset:0;height:100%;opacity:0;z-index:1;cursor:text}.pin>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.pin i{height:60px;border-radius:14px;background:var(--soft);box-shadow:inset 0 0 0 1.5px #c9d7ef;display:grid;place-items:center;transition:box-shadow .15s,background .15s}.pin i.f::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--navy);animation:pop .22s var(--ease)}.pin input:focus+div .c{box-shadow:inset 0 0 0 2.5px var(--blue);background:#fff}.pin.no>div{animation:shake .4s}
 .ids{display:grid;gap:12px;max-width:440px}.modal .ids{max-width:none}.ids p{margin:0}.ids .err:empty{display:none}.alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
-.stamp{display:grid;justify-items:center;gap:6px;background:#f7faff;border-radius:16px;box-shadow:inset 0 0 0 1.5px #c9d7ef;padding:14px 18px}.stamp img{height:104px;max-width:100%;object-fit:contain;animation:stamp .5s var(--ease)}.stamp p{display:flex;gap:8px;align-items:center;color:var(--green);font-weight:600;font-size:14px}.stamp svg{flex:none}
+.stamp{display:grid;justify-items:center;gap:6px;background:#f7faff;border-radius:16px;box-shadow:inset 0 0 0 1.5px #c9d7ef;padding:14px 18px}.stamp img{height:104px;max-width:100%;object-fit:contain;animation:stamp .5s var(--ease)}.stamp p{display:flex;gap:8px;align-items:center;color:var(--green);font-weight:600;font-size:14px}.stamp svg{flex:none}.cf{display:flex;gap:12px;align-items:flex-start;font-size:14px}.cf>svg{flex:none;width:24px;height:24px;color:var(--blue)}.cf .lk{display:block;min-height:44px;text-align:left}
 @keyframes stamp{0%{transform:scale(1.35) rotate(-3deg);opacity:0}60%{transform:scale(.97)}}
 .mysig{display:block;height:84px;max-width:100%;object-fit:contain;object-position:left;margin:6px 0 10px}
 input[readonly]{background:var(--soft);box-shadow:none}
@@ -425,7 +425,7 @@ function modal(html, done) {
 }
 const mhead = (i, t, s) => `<header><span class="dic">${ic(i)}</span><div><h2>${t}</h2><p class="mut">${s}</p></div><button class="x" data-close aria-label="Đóng">${ic('x')}</button></header>`;
 
-// ---------- ký bằng chữ ký đã đăng ký: nhập đúng mã 6 số (hoặc vân tay, khuôn mặt của máy) thì chữ ký hiện vào khung ----------
+// ---------- ký hai bước: mã 6 số chèn chữ ký đã đăng ký; khi bấm gửi hoặc ký, máy hỏi vân tay, khuôn mặt hoặc mật mã mở khóa ----------
 const pinBox = '<div class="pin"><input inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Mã 6 số"><div aria-hidden="true">' + '<i></i>'.repeat(6) + '</div></div>';
 const OKFOR = 28e4; // máy chủ nhận xác thực trong 5 phút
 // cùng giao diện với sigPad: used() = vừa xác thực, data() = chữ ký đã đăng ký
@@ -434,10 +434,9 @@ function idPad(el, on = () => {}, bare = false) {
   const set = (h, at) => { clearTimeout(timer); how = h; el.idAt = at; el.idHow = h; draw(); on(); if (h) timer = setTimeout(() => el.isConnected && set('', 0), Math.max(0, at + OKFOR - Date.now())); };
   const run = async (b, f) => { const e = el.querySelector('.err'); e.textContent = ''; b.disabled = true; try { await f(); } catch (x) { e.textContent = x.message || String(x); } finally { b.disabled = false; } };
   function draw() {
-    if (how) { el.innerHTML = `<div class="stamp">${bare ? '' : `<img src="${esc(ident.sign())}" alt="Chữ ký của ${esc(myName)}">`}<p role="status">${ic('check')}Đã xác nhận bằng ${how === 'pin' ? 'mã 6 số' : 'vân tay hoặc khuôn mặt'}${bare ? '' : ', chữ ký của ' + esc(myName) + ' được ghi vào biên bản'}</p></div>`; return; }
-    el.innerHTML = `<p class="mut">${owner ? 'Nhập mã dùng chung của cán bộ quản lý' : 'Nhập mã 6 số thầy/cô được cấp'}${bare ? ' để xác nhận.' : ', chữ ký đã đăng ký tự ghi vào biên bản.'}</p>${pinBox}<p class="err" role="alert"></p>${ident.canBio() ? `<p class="alt"><button class="btn ghost sm" type="button" data-bio>${ic('finger')}Dùng vân tay, khuôn mặt</button><button class="lk" type="button" data-bioadd>Đăng ký máy này</button></p>` : ''}`;
-    el.querySelector('[data-bio]')?.addEventListener('click', e => run(e.currentTarget, async () => { await ident.passkey(); set('passkey', Date.now()); }));
-    el.querySelector('[data-bioadd]')?.addEventListener('click', e => run(e.currentTarget, async () => { await ident.add(); toast('Đã đăng ký máy này, bấm nút bên cạnh để xác nhận'); }));
+    if (how) { el.innerHTML = `<div class="stamp">${bare ? '' : `<img src="${esc(ident.sign())}" alt="Chữ ký của ${esc(myName)}">`}<p role="status">${ic('check')}Đúng mã 6 số${bare ? '' : ', đã chèn chữ ký của ' + esc(myName)}</p></div>${bare ? '' : `<div class="cf">${ic('finger')}<p>Bước cuối: khi thầy/cô bấm nút xác nhận, máy hỏi vân tay, khuôn mặt hoặc mật mã mở khóa máy.<button class="lk" type="button" data-bioadd>Lần đầu dùng máy này? Đăng ký máy</button></p></div>`}<p class="err" role="alert"></p>`;
+      el.querySelector('[data-bioadd]')?.addEventListener('click', e => run(e.currentTarget, async () => { await ident.add(); toast('Đã đăng ký máy này'); on(); })); return; }
+    el.innerHTML = `<p class="mut">${owner ? 'Nhập mã dùng chung của cán bộ quản lý' : 'Nhập mã 6 số do chủ quản phòng thực hành cấp'}${bare ? '.' : ' để chèn chữ ký đã đăng ký vào biên bản.'}</p>${pinBox}<p class="err" role="alert"></p>`;
     const pin = el.querySelector('.pin input'), box = el.querySelector('.pin');
     pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, ''); cells(el, pin.value); if (pin.value.length === 6) run(pin, async () => { const r = await ident.pin(pin.value); if (r.ok) return set('pin', Date.now());
       pin.value = ''; cells(el, ''); setTimeout(() => pin.focus(), 30); box.classList.remove('no'); void box.offsetWidth; box.classList.add('no');
@@ -448,7 +447,7 @@ function idPad(el, on = () => {}, bare = false) {
 }
 const signPad = (id, on) => { if (ident) return idPad($('#' + id), on); const p = sigPad($('#' + id), on); $('#' + id).parentNode.querySelector('button').onclick = () => p.clear(); return p; };
 const cells = (m, v) => m.querySelectorAll('.pin i').forEach((c, i) => { c.className = i < v.length ? 'f' : i === v.length ? 'c' : ''; });
-const XT = { pin: 'mã 6 số', passkey: 'vân tay hoặc khuôn mặt trên thiết bị cá nhân' };
+const XT = { pin: 'mã 6 số', passkey: 'vân tay hoặc khuôn mặt trên thiết bị cá nhân', both: 'mã 6 số và khóa bảo mật của máy (vân tay, khuôn mặt hoặc mật mã mở khóa)' };
 const xt = (x, t) => x?.m ? `${t} xác thực bằng ${XT[x.m]} lúc ${esc(fmt(x.at))}. ` : '';
 
 // ---------- tài khoản của người đang dùng ----------
@@ -462,7 +461,7 @@ async function openMe() {
       const [ks, pin] = await Promise.all([ident.canBio() ? ident.list().catch(() => null) : [], ident.myPin()]); if (!el.isConnected) return;
       el.innerHTML = `<div class="sec">${ic('pen')}<div><b>Chữ ký của tôi</b><img class="mysig" src="${esc(ident.sign())}" alt="Chữ ký đã đăng ký"><button class="btn ghost sm" id="reSig">Đổi chữ ký</button></div></div>
       <div class="sec">${ic('lock')}<div><b>${owner ? 'Mã dùng chung của cán bộ quản lý' : 'Mã 6 số'}</b><span class="mut">${boss ? (pin ? 'Tạo ngày ' + dmy(pin) + '. ' : 'Chưa tạo. ') + 'Thầy tạo hoặc đổi mã ở mục Cài đặt.' : pin ? 'Cấp ngày ' + dmy(pin) + '. Quên mã thì đề nghị chủ quản cấp lại.' : 'Chưa có mã, đề nghị chủ quản phòng thực hành cấp.'}</span></div></div>
-      <div class="sec">${ic('finger')}<div><b>Vân tay, khuôn mặt</b><span class="mut">${!ident.canBio() ? 'Trình duyệt này chưa hỗ trợ.' : !ks ? 'Tính năng chưa được bật trên máy chủ.' : ks.length ? 'Máy đã đăng ký dùng được để đăng nhập và xác nhận phiếu.' : 'Đăng ký một lần để đăng nhập và xác nhận phiếu không cần gõ mã.'}</span>
+      <div class="sec">${ic('finger')}<div><b>Vân tay, khuôn mặt, mật mã máy</b><span class="mut">${!ident.canBio() ? 'Trình duyệt này chưa hỗ trợ.' : !ks ? 'Tính năng chưa được bật trên máy chủ.' : ks.length ? 'Máy đã đăng ký dùng để đăng nhập và xác nhận biên bản.' : 'Cần đăng ký mỗi máy một lần để xác nhận biên bản. Máy không có vân tay, khuôn mặt thì dùng mật mã mở khóa máy.'}</span>
       ${(ks || []).map(k => `<div class="row"><span>${esc(k.friendly_name || 'Thiết bị')}<span class="mut" style="display:block">Đăng ký ${dmy(k.created_at)}</span></span><button class="x" data-dk="${esc(k.id)}" aria-label="Gỡ ${esc(k.friendly_name || 'thiết bị')}">${ic('trash')}</button></div>`).join('')}
       ${ks ? `<button class="btn sm" id="addK" style="margin-top:12px" ${ident.canBio() ? '' : 'hidden'}>${ic('plus')}Đăng ký máy này</button>` : ''}</div></div><p class="err" id="meE" role="alert"></p>`;
       const act = f => async e => { const b = e.currentTarget; b.disabled = true; try { await f(b); await draw(); } catch (x) { b.disabled = false; $('#meE').textContent = x.message || String(x); } };
@@ -501,11 +500,11 @@ async function each(ls, f, btn, lab) {
   refresh(); return [n, bad];
 }
 // máy chủ ký cả danh sách trong một giao dịch: hoặc xong hết, hoặc không phiếu nào thay đổi
-const signAll = (ls, b) => { b.disabled = true; b.textContent = 'Đang ký…'; return ident.signLoans(ls.map(l => l.id)).then(n => [n, ''], e => [0, e.message || String(e)]); };
+const signAll = (ls, b) => { b.disabled = true; b.textContent = 'Đang chờ xác nhận trên máy…'; return ident.confirm().then(() => ident.signLoans(ls.map(l => l.id))).then(n => [n, ''], e => [0, e.message || String(e)]); };
 const noSig = () => ident ? 'Cần nhập đúng mã 6 số trước khi ký.' : 'Thầy ký vào khung trước khi xác nhận.';
 function bulkSign() {
   const ls = picked().filter(waits), g = ls.filter(l => l.status === 'pending').length, r = ls.length - g, rest = picked().length - ls.length;
-  const m = modal(`${mhead('pen', `Ký ${ls.length} phiếu một lượt`, [g && `${g} phiếu giao`, r && `${r} phiếu nhận lại`].filter(Boolean).join(', ') + (rest ? `. ${rest} phiếu đã chọn không ở trạng thái chờ ký nên giữ nguyên` : '') + '.')}<div class="in"><div class="brs">${ls.map(l => bRow(l, pill(l))).join('')}</div><div><h3>Chữ ký cán bộ quản lý</h3><p class="mut">${ident ? 'Một lần nhập mã, chữ ký của thầy được ghi vào từng biên bản ở trên.' : 'Chữ ký này được ghi vào từng biên bản ở trên.'}</p>${sigBox('sigb', 'Khung ký cho các phiếu đã chọn')}</div><p class="err" id="bE" role="alert"></p><button class="btn big" id="bOk">Ký ${ls.length} phiếu</button></div>`);
+  const m = modal(`${mhead('pen', `Ký ${ls.length} phiếu một lượt`, [g && `${g} phiếu giao`, r && `${r} phiếu nhận lại`].filter(Boolean).join(', ') + (rest ? `. ${rest} phiếu đã chọn không ở trạng thái chờ ký nên giữ nguyên` : '') + '.')}<div class="in"><div class="brs">${ls.map(l => bRow(l, pill(l))).join('')}</div><div><h3>Chữ ký cán bộ quản lý</h3><p class="mut">${ident ? 'Nhập mã một lần, xác nhận trên máy một lần, chữ ký của thầy được ghi vào từng biên bản ở trên.' : 'Chữ ký này được ghi vào từng biên bản ở trên.'}</p>${sigBox('sigb', 'Khung ký cho các phiếu đã chọn')}</div><p class="err" id="bE" role="alert"></p><button class="btn big" id="bOk">Ký ${ls.length} phiếu</button></div>`);
   const sg = signPad('sigb', () => { $('#bE').textContent = ''; }); sg.focus?.();
   $('#bOk').onclick = async e => { if (!sg.used()) { $('#bE').textContent = noSig(); return; }
     const d = sg.data(), b = e.currentTarget, [n, bad] = ident ? await signAll(ls, b) : await each(ls, l => signLoan(l, d), b, 'Đang ký');
@@ -747,8 +746,9 @@ async function submitLoan() {
   const miss = need().filter(x => !x[2] && x[0] !== 'b');
   if (miss.length) { err.textContent = 'Còn thiếu: ' + miss.map(x => x[1].toLowerCase()).join('; ') + '.'; goStep(miss[0][0]); return; }
   const due = new Date(f.due).getTime(); if (!(due > Date.now())) { err.textContent = 'Hạn trả phải sau thời điểm hiện tại.'; return; }
-  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Đang gửi…';
+  const btn = $('#send'); btn.disabled = true; btn.textContent = ident ? 'Đang chờ xác nhận trên máy…' : 'Đang gửi…';
   try {
+    if (ident) { await ident.confirm(); btn.textContent = 'Đang gửi…'; }
     const lk = await Promise.all(ids.map(i => db.doc('locks/' + i).get()));
     const clash = ids.filter((i, k) => lk[k].exists);
     if (clash.length) { clash.forEach(i => delete UI.sel[i]); rUnits(); err.textContent = 'Vừa có người mượn ' + clash.join(', ') + '. Đã bỏ khỏi danh sách, thầy kiểm tra lại.'; return; }
@@ -805,8 +805,9 @@ function rReturnForm() {
 async function submitReturn(l) {
   const err = $('#rErr'); err.textContent = '';
   if (!UI.retPhotos.length || !sigPads.s2.used()) { err.textContent = 'Biên bản trả cần ít nhất 1 ảnh và ' + (ident ? 'mã 6 số để ký.' : 'chữ ký người trả.'); goStep(needR().find(x => !x[2])[0]); return; }
-  const btn = $('#rsend'); btn.disabled = true; btn.textContent = 'Đang lưu…';
+  const btn = $('#rsend'); btn.disabled = true; btn.textContent = ident ? 'Đang chờ xác nhận trên máy…' : 'Đang lưu…';
   try {
+    if (ident) { await ident.confirm(); btn.textContent = 'Đang lưu…'; }
     const items = l.items.map(it => ({ ...it, retCond: UI.retCond[it.unitId] || it.outCond }));
     const done = owner && (!!ident || sigPads.s3?.used()); // có ident: máy chủ ghi chữ ký và mở khóa thiết bị
     const upd = { status: done ? 'returned' : 'retpending', returnAt: Date.now(), items, retPhotos: UI.retPhotos.slice(), retSign: sigPads.s2.data(), retNote: UI.retNote.trim(), retBy: me };
@@ -952,7 +953,7 @@ function track(l) {
 }
 const card = l => { const d = new Date(l.outAt); return `<div class="bw ${UI.pk.has(l.id) ? 'on' : ''}">${ck(l)}<button class="bbc" data-bb="${esc(l.id)}"><span class="mut">${pad(d.getDate())}/${pad(d.getMonth() + 1)}, ${pad(d.getHours())}:${pad(d.getMinutes())} · số ${esc(l.no)}</span><b>${esc(l.gvName)}</b><span class="mut">${(l.items || []).length} chiếc · lớp ${esc(l.lop)}</span>${pill(l)}</button></div>`; };
 async function signLoan(l, sig) {
-  if (ident) return ident.signLoans([l.id]);
+  if (ident) { await ident.confirm(); return ident.signLoans([l.id]); }
   const now = Date.now(), give = l.status === 'pending';
   await db.doc(lp(l)).update(give ? { status: 'open', mgrSign: sig, outOkAt: now } : { status: 'returned', mgrRetSign: sig, retOkAt: now });
   if (!give) await Promise.all((l.items || []).map(it => db.doc('locks/' + it.unitId).delete()));
