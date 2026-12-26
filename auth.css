@@ -1,0 +1,16 @@
+#auth{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:#fff;overflow:auto}
+#auth .art{position:relative;background:#061a4f;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,5vw,64px);overflow:hidden;min-height:100%}
+#auth .art canvas{position:absolute;inset:0;width:100%;height:100%}
+#auth .art>div{position:relative;max-width:480px}
+#auth h1{font:800 clamp(32px,4.6vw,60px)/1.06 var(--disp);margin:0 0 14px;color:#fff;letter-spacing:-.02em;text-wrap:balance}
+#auth .art p{margin:0;color:#c5dcff;font-size:17px}
+#auth .ac{align-self:center;justify-self:center;width:min(420px,100%);padding:28px 24px}
+#auth .ac h2{font:700 28px/1.2 var(--disp);margin:0 0 6px}
+#auth label{margin-top:16px}#auth input{width:100%}
+#auth .pw{position:relative}#auth .pw input{padding-right:74px}
+#auth .pw button{position:absolute;right:4px;top:50%;translate:0 -50%;min-height:44px;padding:0 12px;border:0;background:none;color:var(--blue);font:600 14px var(--body,inherit);cursor:pointer}
+#auth .btn.big{width:100%;margin-top:20px}
+#auth .lnk{background:none;border:0;color:var(--blue);font:inherit;font-weight:600;cursor:pointer;min-height:44px;padding:0;margin-top:8px}
+#auth .tabs{margin:18px 0 4px}
+#auth .art img{display:block;width:112px;height:112px;margin:0 0 20px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}#aBio{margin-top:10px!important}
+@media(max-width:760px){#auth{grid-template-columns:1fr;align-content:start}#auth .art{min-height:230px;padding:22px 20px}#auth .art img{width:76px;height:76px;margin-bottom:12px}#auth .art p{font-size:15px}#auth .ac{align-self:start}}
